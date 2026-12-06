@@ -7,10 +7,11 @@ for the student project *How Reliable Is Vilnius Public Transport?*
 
 ## How it is collected
 
-A scheduled GitHub Actions workflow (`.github/workflows/collect.yml`) runs every
-hour. It runs `scripts/collect.py`, which downloads
+A GitHub Actions workflow (`.github/workflows/collect.yml`) runs
+`scripts/collect.py`, which downloads
 <https://www.stops.lt/vilnius/gps_full.txt> once a minute for 55 minutes, and
-commits the result. The GTFS timetable
+commits the result. At the end each run starts the next one; an hourly
+schedule restarts the chain if it ever stops. Collection ends after 14 December 2026. The GTFS timetable
 (<https://www.stops.lt/vilnius/vilnius/gtfs.zip>) is saved whenever it changes.
 
 ## Files
