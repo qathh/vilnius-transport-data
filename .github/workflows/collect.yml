@@ -1,0 +1,46 @@
+# Saves the live Vilnius public transport feed around the clock.
+# Every hour GitHub starts this job; it collects one snapshot a minute for
+# 55 minutes, then commits the new file in data/raw/ to this repository.
+name: Collect Vilnius transport data
+
+on:
+  schedule:
+    - cron: "7 * * * *"        # every hour at minute 7 (UTC)
+  workflow_dispatch:            # "Run workflow" button, for testing
+    inputs:
+      minutes:
+        description: "How many minutes to collect"
+        default: "55"
+
+permissions:
+  contents: write               # allows the job to commit the data
+
+concurrency:
+  group: collect                # never two runs at once: the next one waits
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      TZ: Europe/Vilnius        # file names in Vilnius time
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Collect
+        run: python scripts/collect.py --minutes "${{ inputs.minutes || '55' }}" --file-per-run
+
+      - name: Commit the new data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          git commit -m "Data $(date '+%Y-%m-%d %H:%M')"
+          git pull --rebase
+          git push
